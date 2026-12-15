@@ -1,0 +1,80 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CGPA Calculator</title>
+<style>
+:root{--bg:#0a0a14;--card:#16132b;--card2:#1f1a3d;--p:#7c4dff;--p2:#a78bfa;--t:#fff;--m:#a9a4c9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--t);font-family:'Inter',system-ui,sans-serif;padding-top:env(safe-area-inset-top)}
+#app{padding:16px 14px 100px;max-width:640px;margin:auto}
+h1{font-size:22px;margin:4px 0 14px;display:flex;align-items:center;gap:10px}h1 img{width:34px;border-radius:9px}
+h3{margin:0 0 8px;font-size:16px}
+.c{background:var(--card);border:1px solid #2b2554;border-radius:16px;padding:14px;margin-bottom:12px}
+input,select,textarea{background:var(--card2);color:var(--t);border:1px solid #3a3270;border-radius:10px;padding:9px;font:inherit;width:100%;min-width:0}
+.r{display:flex;gap:8px;align-items:center;margin:6px 0}.r>label{flex:0 0 70px;font-size:13px;color:var(--m)}
+.sl{color:var(--m);font-size:12px}
+button{background:var(--p);color:#fff;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:600}
+button.g{background:var(--card2);color:var(--p2)}button.x{background:none;color:#ff7b9c;padding:4px 8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#100e22;border-top:1px solid #2b2554;padding-bottom:env(safe-area-inset-bottom)}
+nav div{flex:1;text-align:center;padding:9px 0 7px;font-size:10px;color:var(--m)}nav div b{display:block;font-size:19px}
+nav .on{color:var(--p2)}
+.big{font-size:38px;font-weight:800;color:var(--p2)}
+.tag{display:inline-block;background:var(--card2);border-radius:8px;padding:3px 8px;font-size:12px;margin:2px 4px 2px 0;color:var(--p2)}
+.ok{color:#6ee7a8}.bad{color:#ff7b9c}.done{text-decoration:line-through;opacity:.5}
+</style></head><body><div id="app"></div>
+<nav id="nav"></nav>
+<script>
+const $=s=>document.querySelector(s);
+let S;try{S=JSON.parse(localStorage.getItem('cg'))}catch(e){}
+S=Object.assign({courses:[],prev:{g:'',c:''},target:'',w:{ct:15,as:10,mid:25,fin:50},routine:[],tasks:[],notes:[],tm:{goal:25,left:1500,run:false,today:0,day:''}},S||{});
+const save=()=>localStorage.setItem('cg',JSON.stringify(S));
+let tab=0;const uid=()=>Math.random().toString(36).slice(2,8);
+const K=[['ct','Class Tests'],['as','Assignments'],['mid','Mid'],['fin','Final/Project']];
+const GR=[[80,4],[75,3.75],[70,3.5],[65,3.25],[60,3],[55,2.75],[50,2.5],[45,2.25],[40,2]];
+const gp=p=>{for(const[a,b]of GR)if(p>=a)return b;return 0};
+const num=v=>v===''||v==null||isNaN(v)?null:+v;
+function calc(c){let e=0,d=0;for(const[k]of K){const[o,t]=c.m[k].map(num);if(o!=null&&t>0){e+=S.w[k]*o/t;d+=+S.w[k]}}return{e,d}}
+const f2=x=>(Math.round(x*100)/100).toString();
+function cgpaNow(){let q=0,cr=0;S.courses.forEach(c=>{const{e,d}=calc(c);if(d>0&&+c.cr>0){q+=gp(e/d*100)*c.cr;cr+=+c.cr}});return{q,cr}}
+const TABS=[['📚','Courses'],['🎯','Target'],['🗓','Routine'],['⏱','Timer'],['✅','To-do'],['📝','Notes']];
+function nav(){$('#nav').innerHTML=TABS.map((t,i)=>`<div class="${i==tab?'on':''}" onclick="tab=${i};go()"><b>${t[0]}</b>${t[1]}</div>`).join('')}
+function go(){nav();$('#app').innerHTML=`<h1><img src="logo.png">${TABS[tab][1]}</h1>`+[vC,vT,vR,vTm,vTd,vN][tab]();save()}
+const set=(fn)=>{fn();save();go()};
+function vC(){const{q,cr}=cgpaNow(),pg=num(S.prev.g),pc=num(S.prev.c)||0;
+let all=cr+(pg!=null?pc:0),tot=(q+(pg!=null?pg*pc:0));
+let h=`<div class="c"><div class="sl">Semester GPA (from entered marks)</div><div class="big">${cr?f2(q/cr):'–'}</div>
+<div class="sl">Overall CGPA incl. previous: <b>${all?f2(tot/all):'–'}</b></div></div>
+<div class="c"><h3>Marking weights (%)</h3><div class="r">${K.map(([k,n])=>`<input type="number" value="${S.w[k]}" onchange="set(()=>S.w.${k}=+this.value)" placeholder="${n}">`).join('')}</div><div class="sl">${K.map(k=>k[1]).join(' · ')}</div></div>`;
+S.courses.forEach((c,i)=>{const{e,d}=calc(c);const pct=d?e/d*100:null;
+h+=`<div class="c"><div class="r"><input value="${c.name}" placeholder="Course name" onchange="set(()=>S.courses[${i}].name=this.value)"><input style="flex:0 0 70px" type="number" value="${c.cr}" placeholder="Credit" onchange="set(()=>S.courses[${i}].cr=this.value)"><button class="x" onclick="set(()=>S.courses.splice(${i},1))">✕</button></div>`+
+K.map(([k,n])=>`<div class="r"><label>${n}</label><input type="number" value="${c.m[k][0]}" placeholder="Obtained" onchange="set(()=>S.courses[${i}].m.${k}[0]=this.value)"><span>/</span><input type="number" value="${c.m[k][1]}" placeholder="Total" onchange="set(()=>S.courses[${i}].m.${k}[1]=this.value)"></div>`).join('')+
+`<span class="tag">Earned ${f2(e)}/${d}</span><span class="tag">${pct!=null?f2(pct)+'% → GP '+gp(pct):'No marks yet'}</span></div>`});
+return h+`<button onclick="set(()=>S.courses.push({id:uid(),name:'',cr:3,m:{ct:['',''],as:['',''],mid:['',''],fin:['','']}}))">+ Add course</button>`}
+function vT(){const pg=num(S.prev.g),pc=num(S.prev.c)||0,tg=num(S.target),C=S.courses.reduce((a,c)=>a+(+c.cr||0),0);
+let h=`<div class="c"><h3>Your goal</h3><div class="r"><label>Previous CGPA</label><input type="number" value="${S.prev.g}" onchange="set(()=>S.prev.g=this.value)"></div><div class="r"><label>Previous credits</label><input type="number" value="${S.prev.c}" onchange="set(()=>S.prev.c=this.value)"></div><div class="r"><label>Target CGPA</label><input type="number" step="0.01" value="${S.target}" onchange="set(()=>S.target=this.value)"></div></div>`;
+if(tg==null||!C)return h+'<div class="sl">Add courses and a target CGPA to see the plan.</div>';
+const need=(tg*(pc+C)-(pg||0)*pc)/C;
+h+=`<div class="c"><div class="sl">Required GPA this semester</div><div class="big ${need>4?'bad':'ok'}">${f2(need)}</div>${need>4?'<div class="bad">Not reachable this semester — raise it over more terms.</div>':''}</div>`;
+if(need<=4){const step=GR.slice().reverse().find(g=>g[1]>=need)||[0,0],th=need<=0?0:step[0];
+S.courses.forEach(c=>{const{e,d}=calc(c),rem=100-d,fin=num(c.m.fin[1]),finDone=num(c.m.fin[0])!=null&&fin>0;
+const lack=th-e,rp=rem>0?lack/rem*100:null;
+h+=`<div class="c"><h3>${c.name||'Course'}</h3><div class="sl">Need ≥ ${th}% overall (GP ${step[1]}) · earned ${f2(e)}</div>`+
+(rem<=0?`<div>${lack<=0?'<span class="ok">Target secured ✓</span>':'<span class="bad">Out of reach with current marks</span>'}</div>`:
+rp>100?'<div class="bad">Not possible even with full marks on the rest</div>':
+`<div>Need <b>${f2(Math.max(rp,0))}%</b> on the remaining ${rem}% of assessments`+(!finDone&&fin>0?` → about <b>${f2(Math.max(rp,0)*fin/100)}/${fin}</b> in Final/Project`:'')+'</div>')+'</div>'})}
+return h}
+function vR(){const D=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
+let h=`<div class="c"><div class="r"><select id="rd">${D.map(d=>`<option>${d}</option>`).join('')}</select><input id="rt" type="time"></div><div class="r"><input id="rn" placeholder="Class / activity"><button onclick="if(rn.value)set(()=>S.routine.push({d:rd.value,t:rt.value,n:rn.value}))">Add</button></div></div>`;
+D.forEach(d=>{const l=S.routine.map((x,i)=>({...x,i})).filter(x=>x.d==d).sort((a,b)=>a.t.localeCompare(b.t));if(l.length)h+=`<div class="c"><h3>${d}</h3>`+l.map(x=>`<div class="r"><span class="tag">${x.t||'--'}</span><span style="flex:1">${x.n}</span><button class="x" onclick="set(()=>S.routine.splice(${x.i},1))">✕</button></div>`).join('')+'</div>'});return h}
+let iv;const T=S.tm,today=()=>new Date().toDateString();
+if(T.day!=today()){T.day=today();T.today=0}
+function tick(){if(!T.run)return;T.left--;T.today+=1/60;if(T.left<=0){T.run=false;clearInterval(iv);navigator.vibrate&&navigator.vibrate(500);alert('Study session done! 🎉')}if(tab==3){const e=$('#tl');if(e)e.textContent=fmt(T.left);save()}}
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function tog(){T.run=!T.run;clearInterval(iv);if(T.run)iv=setInterval(tick,1000);go()}
+if(T.run){T.run=false}
+function vTm(){return`<div class="c" style="text-align:center"><div class="big" id="tl" style="font-size:64px">${fmt(T.left)}</div><div class="r"><label>Goal (min)</label><input type="number" value="${T.goal}" onchange="T.goal=+this.value;T.left=T.goal*60;go()"></div>
+<button onclick="tog()">${T.run?'Pause':'Start'}</button> <button class="g" onclick="T.run=false;clearInterval(iv);T.left=T.goal*60;go()">Reset</button></div>
+<div class="c"><div class="sl">Studied today</div><div class="big">${Math.round(T.today)} <span class="sl">min</span></div></div>`}
+function vTd(){return`<div class="c"><div class="r"><input id="tn" placeholder="New task"><button onclick="if(tn.value)set(()=>S.tasks.unshift({n:tn.value,d:0}))">Add</button></div></div>`+S.tasks.map((t,i)=>`<div class="c r"><input type="checkbox" style="width:22px" ${t.d?'checked':''} onchange="set(()=>S.tasks[${i}].d=this.checked?1:0)"><span style="flex:1" class="${t.d?'done':''}">${t.n}</span><button class="x" onclick="set(()=>S.tasks.splice(${i},1))">✕</button></div>`).join('')}
+function vN(){return`<button onclick="set(()=>S.notes.unshift({t:'',b:''}))">+ New note</button><br><br>`+S.notes.map((n,i)=>`<div class="c"><div class="r"><input value="${n.t}" placeholder="Title" onchange="S.notes[${i}].t=this.value;save()"><button class="x" onclick="set(()=>S.notes.splice(${i},1))">✕</button></div><textarea rows="4" placeholder="Write here..." onchange="S.notes[${i}].b=this.value;save()">${n.b}</textarea></div>`).join('')}
+go();
+</script></body></html>
