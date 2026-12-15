@@ -27,6 +27,8 @@ jobs:
       - run: npm install
       - run: npx cap add android
       - run: npx capacitor-assets generate --android --iconBackgroundColor '#0a0a14' --iconBackgroundColorDark '#0a0a14'
+      - name: Remove broken adaptive icon files
+        run: rm -rf android/app/src/main/res/mipmap-anydpi-v26
       - run: npx cap sync android
       - name: Build APK (retries up to 3 times)
         run: |
